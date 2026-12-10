@@ -29,7 +29,7 @@ from oauth.google_auth import current_user_email
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 
-mcp_asgi_app = mcp.http_app(path="/mcp")
+mcp_asgi_app = mcp.http_app(path="/mcp", stateless_http=True)
 app = FastAPI(lifespan=mcp_asgi_app.lifespan, redirect_slashes=False)
 
 app.include_router(oauth_router)

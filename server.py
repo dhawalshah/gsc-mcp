@@ -23,6 +23,7 @@ mcp.tool(delete_site)
 from gsc.search_analytics import (
     get_search_analytics,
     get_performance_overview,
+    get_ai_performance,
     compare_periods,
     get_position_band_report,
     get_ctr_optimization_report,
@@ -32,6 +33,7 @@ from gsc.search_analytics import (
 )
 mcp.tool(get_search_analytics)
 mcp.tool(get_performance_overview)
+mcp.tool(get_ai_performance)
 mcp.tool(compare_periods)
 mcp.tool(get_position_band_report)
 mcp.tool(get_ctr_optimization_report)

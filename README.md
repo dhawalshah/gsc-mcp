@@ -2,6 +2,18 @@
 
 [![dhawalshah/gsc-mcp MCP server](https://glama.ai/mcp/servers/dhawalshah/gsc-mcp/badges/score.svg)](https://glama.ai/mcp/servers/dhawalshah/gsc-mcp)
 
+> ### 🆕 New: AI Overviews & AI Mode performance data (December 2026)
+>
+> Track **AI search traffic** from Google Search Console inside Claude. This MCP now supports the new Search Console API `scope: "generativeAi"` parameter, so you can pull **generative AI clicks, impressions and CTR** — the traffic Google sends you from **AI Overviews, AI Mode and other generative AI features** — for any property.
+>
+> - **`get_ai_performance`** — AI clicks, impressions and CTR next to your overall Web totals, plus the **AI share of traffic** (%). Break it down by page, country, device or date.
+> - **`scope="generativeAi"`** on `get_search_analytics`, `get_performance_overview` and `batch_search_analytics`.
+> - Works for Web, Web multimodal and Discover search types.
+>
+> **Good to know (Google API limits):** AI data starts **18 May 2026**. Google does **not** return queries/keywords or average position for AI traffic. AI traffic is **already included** in your normal Web totals — it is a subset, so never add the two together.
+>
+> Example prompt: *"Show me AI Overviews performance for https://example.com/ for November 2026, by page."*
+
 A Model Context Protocol (MCP) server for Google Search Console. Connect Claude (or any MCP-compatible AI client) directly to your GSC properties to query search performance, inspect URLs, manage sitemaps, find quick wins, and run composite audits — all in natural language.
 
 The server speaks the [MCP authorization spec (2025-06-18)](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization), so it works as a remote connector anywhere Claude supports custom MCP servers — claude.ai (personal), Claude Desktop, and Claude Teams. Add **one URL**, click "Connect", sign in with Google, done. For a Teams plan, the org owner adds the URL once and each member individually authenticates on first use.
@@ -16,6 +28,7 @@ The server speaks the [MCP authorization spec (2025-06-18)](https://modelcontext
 ### Search Analytics
 - Query by query, page, country, device, search type, and date range
 - Performance overviews with clicks, impressions, CTR, average position
+- **AI search performance** (AI Overviews, AI Mode): generative AI clicks, impressions, CTR and AI share of traffic
 - Compare two date ranges side-by-side
 - Position-band reports (1–3, 4–10, 11–20, 21–50)
 - CTR optimisation reports — pages with high impressions but low CTR
@@ -219,6 +232,7 @@ Claude Desktop will run the OAuth dance the first time you use it.
 | --- | --- |
 | `get_search_analytics` | Query by query, page, country, device, search type, date range |
 | `get_performance_overview` | Total clicks, impressions, CTR, average position for a date range |
+| `get_ai_performance` | Generative AI clicks, impressions, CTR (no queries, no position; data from 2026-05-18) next to overall totals, with AI share. AI is already inside the overall totals — never add them. `get_search_analytics`, `get_performance_overview` and `batch_search_analytics` also take `scope="generativeAi"`. |
 | `compare_periods` | Side-by-side comparison of two date ranges |
 | `get_position_band_report` | Queries by position band: 1–3, 4–10, 11–20, 21–50 |
 | `get_ctr_optimization_report` | Pages with high impressions but low CTR — prime optimisation candidates |
@@ -257,6 +271,10 @@ Claude Desktop will run the OAuth dance the first time you use it.
 
 ```
 Give me a performance overview for https://example.com/ for the last 28 days
+```
+
+```
+How much of my search traffic came from AI Overviews and AI Mode last month? Show the top pages.
 
 Identify quick wins — pages ranked 4–10 with low CTR
 

@@ -193,3 +193,77 @@ def test_export_full_dataset_paginates():
     assert result["success"] is True
     assert result["metadata"]["rows_returned"] == 5003
     assert result["data"]["paginated"] is True
+
+
+# --- Generative AI scope ---
+
+def test_search_analytics_ai_scope_sent():
+    from gsc.search_analytics import get_search_analytics
+    with patch("gsc.search_analytics.gsc_post", return_value={"rows": []}) as mock_post:
+        result = get_search_analytics("sc-domain:example.com", "2026-11-01", "2026-11-30",
+                                      dimensions=["page"], scope="generativeAi")
+    assert result["success"] is True
+    assert mock_post.call_args[0][1]["scope"] == "generativeAi"
+    assert "subset" in result["data"]["note"]
+
+
+def test_search_analytics_overall_scope_not_sent():
+    from gsc.search_analytics import get_search_analytics
+    with patch("gsc.search_analytics.gsc_post", return_value={"rows": []}) as mock_post:
+        get_search_analytics("sc-domain:example.com", "2026-11-01", "2026-11-30")
+    assert "scope" not in mock_post.call_args[0][1]
+
+
+def test_ai_scope_rejects_query_dimension():
+    from gsc.search_analytics import get_search_analytics
+    r = get_search_analytics("sc-domain:example.com", "2026-11-01", "2026-11-30",
+                             dimensions=["query"], scope="generativeAi")
+    assert r["success"] is False and r["error_code"] == "INVALID_PARAM"
+
+
+def test_ai_scope_rejects_image_type():
+    from gsc.search_analytics import get_performance_overview
+    r = get_performance_overview("sc-domain:example.com", "2026-11-01", "2026-11-30",
+                                 search_type="image", scope="generativeAi")
+    assert r["success"] is False
+
+
+def test_overview_ai_has_no_position():
+    from gsc.search_analytics import get_performance_overview
+    resp = {"rows": [{"keys": [], "clicks": 42, "impressions": 1250, "ctr": 0.0336}]}
+    with patch("gsc.search_analytics.gsc_post", return_value=resp):
+        r = get_performance_overview("sc-domain:example.com", "2026-11-01", "2026-11-30", scope="generativeAi")
+    assert r["data"]["summary"]["average_position"] is None
+    assert r["data"]["summary"]["total_clicks"] == 42
+
+
+def test_ai_scope_warns_before_start_date():
+    from gsc.search_analytics import get_search_analytics
+    with patch("gsc.search_analytics.gsc_post", return_value={"rows": []}):
+        r = get_search_analytics("sc-domain:example.com", "2026-05-01", "2026-05-31", scope="generativeAi")
+    assert "2026-05-18" in r["data"]["warning"]
+
+
+def test_get_ai_performance_share_not_sum():
+    from gsc.search_analytics import get_ai_performance
+    overall = {"rows": [{"keys": [], "clicks": 1000, "impressions": 50000, "ctr": 0.02, "position": 8.4}]}
+    ai = {"rows": [{"keys": [], "clicks": 100, "impressions": 10000, "ctr": 0.01}]}
+    with patch("gsc.search_analytics.gsc_post", side_effect=[overall, ai]) as mock_post:
+        r = get_ai_performance("sc-domain:example.com", "2026-11-01", "2026-11-30")
+    assert r["success"] is True
+    d = r["data"]
+    assert d["overall_including_ai"]["clicks"] == 1000  # not 1100
+    assert d["generative_ai"]["clicks"] == 100
+    assert d["ai_share_pct"] == {"clicks": 10.0, "impressions": 20.0}
+    assert "scope" not in mock_post.call_args_list[0][0][1]
+    assert mock_post.call_args_list[1][0][1]["scope"] == "generativeAi"
+
+
+def test_get_ai_performance_breakdown_and_validation():
+    from gsc.search_analytics import get_ai_performance
+    rows = {"rows": [{"keys": ["x"], "clicks": 1, "impressions": 2, "ctr": 0.5}]}
+    with patch("gsc.search_analytics.gsc_post", return_value=rows) as mock_post:
+        r = get_ai_performance("sc-domain:example.com", "2026-11-01", "2026-11-30", dimension="page")
+    assert mock_post.call_args_list[2][0][1]["dimensions"] == ["page"]
+    assert r["data"]["breakdown"]["dimension"] == "page"
+    assert get_ai_performance("sc-domain:example.com", "2026-11-01", "2026-11-30", dimension="query")["success"] is False
